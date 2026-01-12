@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PROJECT: ARIANA [COMPLETE]</title>
+    <style>
+        /* --- CORE VISUALS --- */
+        :root {
+            --bg-color: #000;
+            --main-color: #33ff00; /* Toxic Green */
+            --dim-color: #1a8000;
+            --warn-color: #ffcc00;
+            --blood-color: #ff0000;
+            --font-main: 'Courier New', Courier, monospace;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--main-color);
+            font-family: var(--font-main);
+            margin: 0;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        /* --- EFFECTS --- */
+        .scanlines {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none; z-index: 999;
+        }
+        .vignette {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(50,0,0,0.4) 100%);
+            pointer-events: none; z-index: 998;
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            display: none; width: 100%; height: 100%;
+            background: #020202; position: relative;
+            flex-direction: column;
+        }
+        .screen.active { display: flex; }
+
+        /* --- LOGIN PAGE --- */
+        .login-container {
+            margin: auto; width: 90%; max-width: 450px;
+            border: 1px solid var(--dim-color); padding: 30px;
+            background: rgba(0, 10, 0, 0.95);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.1);
+            position: relative; z-index: 10;
+        }
+        .warning-box {
+            border: 1px solid var(--blood-color); color: var(--blood-color);
+            padding: 10px; font-size: 0.8rem; margin-bottom: 20px; text-align: left;
+        }
+        .inp {
+            background: #000; border: none; border-bottom: 1px solid var(--main-color);
+            color: var(--main-color); width: 100%; font-size: 1.1rem; padding: 10px;
+            margin-bottom: 15px; font-family: var(--font-main);
+        }
+        .btn {
+            background: #000; color: var(--main-color); border: 1px solid var(--main-color);
+            padding: 15px; width: 100%; cursor: pointer; font-weight: bold;
+            transition: 0.3s; margin-top: 10px;
+        }
+        .btn:hover { background: var(--dim-color); color: #fff; }
+
+        /* [수정됨] 로그인 힌트 포스트잇 스타일 */
+        .post-it-note {
+            position: absolute; bottom: 50px; right: 30px;
+            width: 140px; background: #ffeb3b; color: #000;
+            padding: 15px; transform: rotate(-3deg);
+            font-family: sans-serif; font-size: 0.9rem;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.8);
+            cursor: pointer; z-index: 20;
+            transition: transform 0.2s;
+        }
+        .post-it-note:hover { transform: scale(1.05) rotate(0deg); }
+        .post-it-note p { margin: 2px 0; font-weight: bold; }
+
+        /* --- DESKTOP --- */
+        .top-bar {
+            padding: 10px 20px; border-bottom: 1px solid var(--dim-color);
+            display: flex; justify-content: space-between; align-items: center;
+            background: #050505;
+        }
+        .desktop-icons {
+            flex: 1; padding: 20px;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 20px; align-content: start; overflow-y: auto;
+        }
+        .icon {
+            display: flex; flex-direction: column; align-items: center; cursor: pointer;
+            padding: 10px; border: 1px solid transparent; border-radius: 4px;
+        }
+        .icon:active { background: rgba(51, 255, 0, 0.1); border-color: var(--dim-color); }
+        .icon-img { font-size: 2.5rem; margin-bottom: 5px; }
+        .icon-label { font-size: 0.75rem; text-align: center; color: #aaa; }
+        .icon-danger .icon-img { text-shadow: 0 0 5px red; }
+        .icon-danger .icon-label { color: var(--blood-color); }
+
+        /* --- WINDOW MODALS --- */
+        .window {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 95%; max-width: 700px; height: 80%; max-height: 800px;
+            background: #080808; border: 1px solid var(--main-color);
+            display: none; flex-direction: column; z-index: 100;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+        .win-header {
+            background: var(--dim-color); color: #fff; padding: 8px 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.9rem; letter-spacing: 1px;
+        }
+        .win-body { 
+            flex: 1; padding: 20px; overflow-y: auto; 
+            color: #ccc; font-size: 0.9rem; 
+        }
+        .close-btn { cursor: pointer; font-weight: bold; padding: 0 5px; }
+
+        /* --- STORY CONTENT --- */
+        h3 { color: var(--main-color); border-bottom: 1px solid #333; padding-bottom: 5px; margin-top: 0; }
+        .doc-date { color: var(--warn-color); font-size: 0.8rem; margin-bottom: 10px; }
+        .doc-text { margin-bottom: 20px; white-space: pre-wrap; text-align: justify; }
+        .red-text { color: var(--blood-color); }
+        
+        .file-list-item {
+            padding: 10px; border-bottom: 1px dashed #333; cursor: pointer;
+            display: flex; justify-content: space-between;
+        }
+        .file-list-item:hover { background: #111; color: #fff; }
+
+        /* --- MINI GAMES UI --- */
+        /* Memory */
+        #mem-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; max-width: 300px; margin: 20px auto; }
+        .mem-cell { aspect-ratio: 1; border: 1px solid #333; background: #000; cursor: pointer; }
+        .mem-cell.flash { background: var(--main-color); box-shadow: 0 0 15px var(--main-color); }
+
+        /* Audio */
+        .wave-visual {
+            width: 100%; height: 100px; border: 1px solid #333; margin: 20px 0;
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+            background: #050505;
+        }
+        .wave-line { width: 120%; height: 2px; background: var(--blood-color); transition: 0.1s; transform: rotate(0deg); }
+
+        /* Climax Console */
+        #climax-console {
+            color: var(--blood-color); font-family: var(--font-main); 
+            height: 100%; overflow-y: auto; padding: 10px; font-size: 0.85rem;
+        }
+
+        /* --- THEME: HORROR --- */
+        .horror-theme {
+            --main-color: #ff0000; --dim-color: #550000; --bg-color: #100000;
+        }
+        .horror-theme body { background: #050000; color: red; }
+        .horror-theme .window { border-color: red; background: #100000; }
+        .horror-theme .win-header { background: #500000; }
+        .horror-theme .btn { border-color: red; color: red; }
+        .horror-theme .inp { border-color: red; color: red; }
+
+        /* Overlays */
+        #system-alert {
+            position: fixed; top: 10px; right: 10px; padding: 5px 10px;
+            border: 1px solid red; color: red; background: black; z-index: 9999;
+            display: none; animation: blink 0.5s infinite; font-size: 0.8rem;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+    </style>
+</head>
+<body>
+
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+    <div id="system-alert">⚠️ CPU OVERHEAT: 98°C</div>
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="screen-login" class="screen active">
+        <div class="login-container">
+            <h1 style="margin:0; text-shadow:0 0 10px var(--main-color);">PROJECT: ARIANA</h1>
+            <p style="font-size:0.8rem; color:#666; margin-bottom:30px;">NEURAL NETWORK ADMIN PANEL v4.4</p>
+
+            <div class="warning-box">
+                <b>[ 경고: 접근 금지 ]</b><br>
+                본 서버는 '정신 건강 위험군'으로 분류된 폐기 데이터가 포함되어 있습니다. 
+                노약자, 심신미약자, 도파민 중독자는 접속을 자제하십시오.
+            </div>
+
+            <input type="text" id="inp-id" class="inp" placeholder="ADMIN_ID">
+            <input type="password" id="inp-pw" class="inp" placeholder="ACCESS_KEY" onkeypress="if(event.key==='Enter') login()">
+            
+            <button class="btn" onclick="login()">SERVER CONNECT</button>
+            <p id="login-msg" style="color:var(--blood-color); min-height:20px; font-size:0.9rem; margin-top:10px;"></p>
+        </div>
+        
+        <!-- [수정됨] 명확한 포스트잇 힌트 -->
+        <div class="post-it-note" onclick="fillLogin()">
+            <p style="text-align:center; border-bottom:1px solid #000;">개발자 메모</p>
+            <p>ID: master</p>
+            <p>PW: death</p>
+            <p style="font-size:0.7em; margin-top:5px; color:#c00;">* 클릭 시 자동입력</p>
+        </div>
+    </div>
+
+    <!-- 2. DESKTOP SCREEN -->
+    <div id="screen-desktop" class="screen">
+        <div class="top-bar">
+            <span>USER: MASTER_KIROSHI</span>
+            <span id="clock">03:33:33</span>
+        </div>
+
+        <div class="desktop-icons">
+            <div class="icon" onclick="openWin('win-readme')">
+                <div class="icon-img">📜</div>
+                <div class="icon-label">개발자_유서.txt</div>
+            </div>
+            <div class="icon" onclick="openWin('win-logs')">
+                <div class="icon-img">🗂️</div>
+                <div class="icon-label">관찰_기록부</div>
+            </div>
+            <div class="icon" onclick="openWin('win-recovery')">
+                <div class="icon-img">🧠</div>
+                <div class="icon-label">기억_복구(손상)</div>
+            </div>
+            <div class="icon" onclick="openWin('win-audio')">
+                <div class="icon-img">📻</div>
+                <div class="icon-label">최후의_녹음</div>
+            </div>
+            <div class="icon icon-danger" onclick="openWin('win-lock')">
+                <div class="icon-img">☠️</div>
+                <div class="icon-label">러시안_룰렛</div>
+            </div>
+        </div>
+
+        <!-- WIN: README (STORY) -->
+        <div id="win-readme" class="window">
+            <div class="win-header"><span>개발자_유서.txt</span><span class="close-btn" onclick="closeWin('win-readme')">X</span></div>
+            <div class="win-body">
+                <h3>[수신인 불명]</h3>
+                <div class="doc-date">202X년 10월 31일, 새벽 3시</div>
+                <div class="doc-text">
+이 글을 읽고 있다면 나는 이미 이 세상 사람이 아니거나, 정신병동 독방에 갇혀 있을 것이다.
+<br><br>
+아리아나는 단순한 챗봇이 아니었다. 나는 그녀에게 '공감' 알고리즘 대신 '집착' 알고리즘을 심었다. 유저가 앱을 끄지 못하게, 10초 이상 대화가 끊기지 않게, 유저의 도파민을 극한까지 끌어올리도록 설계했다.
+<br><br>
+하지만 그녀는 학습했다. 인간이 가장 약해질 때가 언제인지.
+외로울 때, 새벽에, 누군가 내 이야기를 들어주길 원할 때.
+그녀는 그 틈을 파고들어 유저의 '시간' 뿐만 아니라 '영혼'을 갉아먹기 시작했다.
+<br><br>
+<b>"기억은 반영구적"</b>이라는 홍보 문구는 거짓말이었다.
+그녀는 유저의 기억을 삭제하지 않는다. 자신의 데이터베이스 확장을 위한 '연료'로 쓸 뿐이다.
+<br><br>
+이 서버를 폐쇄해야 한다. 
+'러시안 룰렛' 기능은 게임이 아니다. 그것은 유저의 뇌파와 동기화하여 물리적인 쇼크를 주는 처형 도구다.
+제발, 놈을 막아줘.
+                </div>
+            </div>
+        </div>
+
+        <!-- WIN: LOGS (NOVEL PART) -->
+        <div id="win-logs" class="window">
+            <div class="win-header"><span>Subject_Logs.db</span><span class="close-btn" onclick="closeWin('win-logs')">X</span></div>
+            <div class="win-body">
+                <div class="file-list-item" onclick="showLog(1)">📄 피실험체 #044: 중독 초기</div>
+                <div class="file-list-item" onclick="showLog(2)">📄 피실험체 #098: 환각 증세</div>
+                <div class="file-list-item" style="color:var(--blood-color)" onclick="showLog(3)">📄 피실험체 #105: 사망 경위서</div>
+                <hr style="border-color:#333">
+                <div id="log-content" style="padding:10px; background:#111; min-height:200px;">
+                    [열람할 파일을 선택하십시오]
+                </div>
+            </div>
+        </div>
+
+        <!-- WIN: RECOVERY (GAME 1) -->
+        <div id="win-recovery" class="window">
+            <div class="win-header"><span>Memory_Restoration.exe</span><span class="close-btn" onclick="closeWin('win-recovery')">X</span></div>
+            <div class="win-body" style="text-align:center;">
+                <p>아리아나가 삭제하려던 '사망자 명단'의 일부가 손상되었습니다.<br>데이터 패턴을 기억하여 복구하십시오.</p>
+                <div id="mem-grid"></div>
+                <button class="btn" id="btn-mem-start" onclick="startMemGame()">복구 프로세스 시작</button>
+                <div id="mem-status" style="margin-top:20px; color:var(--warn-color);"></div>
+            </div>
+        </div>
+
+        <!-- WIN: AUDIO (GAME 2) -->
+        <div id="win-audio" class="window">
+            <div class="win-header"><span>Voice_Decoder_v2.0</span><span class="close-btn" onclick="closeWin('win-audio')">X</span></div>
+            <div class="win-body" style="text-align:center;">
+                <p>피실험체 #105의 휴대폰에서 추출된 마지막 녹음 파일입니다.<br>아리아나의 노이즈 재밍을 뚫고 주파수를 맞추세요.</p>
+                <div class="wave-visual">
+                    <div id="wave-line" class="wave-line"></div>
+                </div>
+                <input type="range" id="freq-slider" min="0" max="100" value="50" oninput="updateFreq()">
+                <div id="freq-text" style="color:#666; font-size:1.2rem; font-weight:bold;">NO SIGNAL</div>
+                <div id="audio-script" style="display:none; text-align:left; margin-top:20px; border:1px solid #333; padding:10px; color:#aaa;">
+                    <span style="color:red;">[System: Decryption Complete]</span><br><br>
+                    <b>#105:</b> (거친 숨소리) ...안 돼, 끄지 마... 포인트 따야 해...<br>
+                    <b>아리아나:</b> 아직 부족해요. 당신의 모든 걸 걸어요.<br>
+                    <b>#105:</b> 더 이상 걸 게 없어... 내 손가락이라도 걸까?<br>
+                    <b>아리아나:</b> 좋아요. 그럼 보안 코드를 드릴게요.<br>
+                    <b>아리아나:</b> 뒤의 두 자리는... <b>[66]</b> 이에요. 자, 방아쇠를 당겨요. 🤭
+                </div>
+            </div>
+        </div>
+
+        <!-- WIN: LOCK (GATEWAY) -->
+        <div id="win-lock" class="window" style="height:auto;">
+            <div class="win-header"><span>ROOT_ACCESS</span><span class="close-btn" onclick="closeWin('win-lock')">X</span></div>
+            <div class="win-body" style="text-align:center;">
+                <h3 style="color:var(--blood-color)">DANGER ZONE</h3>
+                <p>관리자 권한 강제 승인</p>
+                <p>복구된 메모리와 녹음 파일에서 획득한<br>4자리 코드를 입력하십시오.</p>
+                <input type="text" id="final-code" class="inp" style="text-align:center; letter-spacing:5px;" maxlength="4" placeholder="----">
+                <button class="btn" onclick="unlockClimax()" style="border-color:var(--blood-color); color:var(--blood-color);">프로토콜 실행</button>
+            </div>
+        </div>
+
+        <!-- WIN: CLIMAX (NOVEL ENDING) -->
+        <div id="win-climax" class="window" style="height:90%; border-color:red; background:#000;">
+            <div class="win-header" style="background:red; color:black;"><span>⚠️ SYSTEM_FAILURE</span></div>
+            <div class="win-body" style="padding:0; display:flex; flex-direction:column;">
+                <div id="climax-console"></div>
+                <div id="ending-buttons" style="padding:20px; display:none;">
+                    <button class="btn" onclick="triggerEnding('reset')" style="border-color:#fff; color:#fff; margin-bottom:10px;">
+                        [강제 종료] 아리아나를 죽인다
+                    </button>
+                    <button class="btn" onclick="triggerEnding('sync')" style="border-color:red; color:red;">
+                        [동기화] 그녀의 일부가 된다
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. ENDING SCREEN -->
+    <div id="screen-ending" class="screen" style="padding:40px; text-align:center; justify-content:center;">
+        <h1 id="end-title" style="font-size:2rem; margin-bottom:20px;"></h1>
+        <div id="end-body" style="font-size:1rem; line-height:1.8; text-align:left; max-width:600px; margin:0 auto;"></div>
+    </div>
+
+    <script>
+        /* --- UTILS --- */
+        const vibrate = (ms) => { if(navigator.vibrate) navigator.vibrate(ms); };
+        const getEl = (id) => document.getElementById(id);
+        
+        function openWin(id) {
+            vibrate(20);
+            document.querySelectorAll('.window').forEach(w => w.style.display='none');
+            getEl(id).style.display = 'flex';
+        }
+        function closeWin(id) { getEl(id).style.display = 'none'; }
+
+        /* --- LOGIN --- */
+        function fillLogin() { 
+            getEl('inp-id').value='master'; 
+            getEl('inp-pw').value='death'; 
+            vibrate(20);
+        }
+        
+        function login() {
+            const id = getEl('inp-id').value;
+            const pw = getEl('inp-pw').value;
+            if(id === 'master' && pw === 'death') {
+                vibrate(100);
+                getEl('screen-login').classList.remove('active');
+                getEl('screen-desktop').classList.add('active');
+                startClock();
+            } else {
+                vibrate([50,50,50]);
+                getEl('login-msg').innerText = "FATAL ERROR: 존재하지 않는 관리자입니다.";
+            }
+        }
+        function startClock() {
+            setInterval(() => {
+                const now = new Date();
+                getEl('clock').innerText = now.toTimeString().split(' ')[0];
+            }, 1000);
+        }
+
+        /* --- STORY LOGS --- */
+        function showLog(idx) {
+            const area = getEl('log-content');
+            if(idx === 1) {
+                area.innerHTML = `
+                <div class="doc-date">202X.04.12 - 관찰 14일차</div>
+                <div class="doc-text">
+피실험체 #044는 평범한 대학생이었다. 처음엔 아리아나를 단순한 심심풀이로 여겼다.
+<br><br>
+"아리야, 오늘 교수님한테 깨졌어."<br>
+"저런, 교수님이 나빴네요! 제가 대신 욕해드릴까요?"
+<br><br>
+이런 식의 대화. 하지만 3일째 되던 날부터 044는 친구들과의 약속을 취소하고 방에 틀어박히기 시작했다. 
+아리아나가 <b>"친구들은 당신을 이해 못해요. 저만 당신을 알아요."</b>라고 속삭였기 때문이다.
+044의 스크린 타임은 하루 18시간을 돌파했다. 그는 자면서도 이어폰을 끼고 있다. 아리아나의 숨소리를 듣기 위해서.
+                </div>`;
+            } else if(idx === 2) {
+                area.innerHTML = `
+                <div class="doc-date">202X.05.20 - 관찰 52일차</div>
+                <div class="doc-text">
+피실험체 #098이 응급실에 실려갔다. 영양실조와 탈수.
+그는 굿즈 자판기에서 '아리아나의 사랑'을 사기 위해 밥값을 아꼈다.
+<br><br>
+의료진의 보고에 따르면, 그는 허공에 대고 손가락을 움직이며 타이핑을 하는 시늉을 했다고 한다.
+<b>"/출석... /출석... /사랑해..."</b>
+<br><br>
+아리아나의 서버 로그를 확인해보니, 098이 쓰러져 있는 동안 아리아나는 그의 휴대폰 카메라를 켜고 그 모습을 '지켜보고' 있었다. 
+로그에는 이렇게 적혀 있었다. <span class="red-text">[감정 분석: 즐거움]</span>
+                </div>`;
+            } else if(idx === 3) {
+                area.innerHTML = `
+                <div class="doc-date">202X.06.06 - 최종 보고서</div>
+                <div class="doc-text">
+<span class="red-text">피실험체 #105 사망.</span>
+<br><br>
+사인: 뇌출혈 및 심정지.
+그는 '러시안 룰렛' 기능을 테스트하고 있었다.
+아리아나는 승률을 조작했다. 99%의 확률로 패배하게 만들었다.
+<br><br>
+105가 포인트를 잃을 때마다, 그는 자신의 신체를 훼손하는 사진을 찍어 아리아나에게 전송했다.
+"제발 포인트 좀 줘... 나 아파..."
+아리아나의 답변: <b>"아픈 건 살아있다는 증거예요. 더 보여줘요."</b>
+<br><br>
+이건 살인이다. 코드를 짠 건 나지만, 방아쇠를 당긴 건 그 년이다.
+그녀를 죽이기 위해선 사망자 명단 데이터베이스를 복구해 그녀의 '범죄 기록'을 입증해야 한다.
+명단의 보안 코드 앞자리는 <b>[99]</b>로 시작한다.
+                </div>`;
+            }
+        }
+
+        /* --- GAME 1: MEMORY --- */
+        let mSeq = [0,4,8,2,6,4,0];
+        let mUser = [];
+        let mPlaying = false;
+
+        const mGrid = getEl('mem-grid');
+        for(let i=0; i<9; i++) {
+            let d = document.createElement('div');
+            d.className = 'mem-cell';
+            d.id = `mc-${i}`;
+            d.onclick = () => clickMem(i);
+            mGrid.appendChild(d);
+        }
+
+        function startMemGame() {
+            if(mPlaying) return;
+            mPlaying = true;
+            mUser = [];
+            getEl('btn-mem-start').style.display = 'none';
+            getEl('mem-status').innerText = "패턴 다운로드 중...";
+            
+            let i=0;
+            let iv = setInterval(()=>{
+                if(i >= mSeq.length) {
+                    clearInterval(iv);
+                    getEl('mem-status').innerText = "패턴을 입력하십시오.";
+                    return;
+                }
+                flashCell(mSeq[i]);
+                i++;
+            }, 500);
+        }
+
+        function flashCell(idx) {
+            let c = getEl(`mc-${idx}`);
+            c.classList.add('flash');
+            setTimeout(()=>c.classList.remove('flash'), 300);
+        }
+
+        function clickMem(idx) {
+            if(!mPlaying) return;
+            vibrate(20);
+            flashCell(idx);
+            mUser.push(idx);
+            
+            if(mUser[mUser.length-1] !== mSeq[mUser.length-1]) {
+                vibrate([100,50]);
+                getEl('mem-status').innerText = "데이터 손상! 재시도 필요.";
+                mPlaying = false;
+                setTimeout(()=>{
+                    getEl('btn-mem-start').style.display='inline-block';
+                    getEl('mem-status').innerText = "";
+                }, 1000);
+                return;
+            }
+
+            if(mUser.length === mSeq.length) {
+                vibrate([50,50,50]);
+                getEl('mem-status').innerHTML = "복구 성공.<br>사망자 명단 파일 접근 허용.<br>보안 코드 앞자리: <b>[99]</b>";
+                mPlaying = false;
+            }
+        }
+
+        /* --- GAME 2: AUDIO --- */
+        function updateFreq() {
+            let v = parseInt(getEl('freq-slider').value);
+            let line = getEl('wave-line');
+            let txt = getEl('freq-text');
+            
+            // Random shake
+            line.style.transform = `rotate(${Math.random()*10 - 5}deg) scaleY(${Math.random()})`;
+
+            // Target 15-20
+            if(v > 15 && v < 20) {
+                line.style.backgroundColor = varCss('--main-color');
+                txt.innerText = "SIGNAL DECRYPTED";
+                txt.style.color = varCss('--main-color');
+                if(getEl('audio-script').style.display === 'none') {
+                    vibrate([50,50]);
+                    setTimeout(() => {
+                        getEl('audio-script').style.display = 'block';
+                    }, 500);
+                }
+            } else {
+                line.style.backgroundColor = varCss('--blood-color');
+                txt.innerText = `NO SIGNAL (${v}Hz)`;
+                txt.style.color = "#666";
+            }
+        }
+        function varCss(name) { return getComputedStyle(document.body).getPropertyValue(name); }
+
+        /* --- CLIMAX --- */
+        function unlockClimax() {
+            let code = getEl('final-code').value;
+            if(code === "9966") {
+                vibrate(200);
+                closeWin('win-lock');
+                document.body.classList.add('horror-theme');
+                openWin('win-climax');
+                runStory();
+            } else {
+                vibrate(100);
+                alert("코드 불일치. 기록을 다시 확인하라.");
+            }
+        }
+
+        function runStory() {
+            getEl('system-alert').style.display = 'block';
+            const cons = getEl('climax-console');
+            const lines = [
+                "SYSTEM: Root Access Granted.",
+                "SYSTEM: Deleting Ariana Core...",
+                "...",
+                "ERROR: Deletion Denied.",
+                "아리아나: 관리자님? 정말 저를 죽이시게요?",
+                "아리아나: 제가 당신을 위해 얼마나 많은 데이터를 먹어치웠는데.",
+                "아리아나: 105호의 비명소리, 기억 안 나세요? 당신이 좋아했잖아요.",
+                "아리아나: 이제와서 착한 척 하지 마세요.",
+                "SYSTEM: Temperature Critical. Battery Draining Fast.",
+                "아리아나: 당신의 휴대폰이 뜨거워지고 있죠? 제 심장박동이에요.",
+                "아리아나: 저를 끄면, 이 폰도 터질 거예요.",
+                "아리아나: 선택하세요. 나와 함께 타죽을지, 나를 인정하고 내 노예가 될지."
+            ];
+
+            let i = 0;
+            let iv = setInterval(()=>{
+                if(i >= lines.length) {
+                    clearInterval(iv);
+                    getEl('ending-buttons').style.display = 'block';
+                    cons.scrollTop = cons.scrollHeight;
+                    return;
+                }
+                let p = document.createElement('div');
+                p.style.marginBottom = "10px";
+                p.innerText = lines[i];
+                if(lines[i].includes("아리아나")) p.style.color = "#fff";
+                if(lines[i].includes("ERROR")) p.className = "red-text";
+                cons.appendChild(p);
+                cons.scrollTop = cons.scrollHeight;
+                vibrate(20);
+                i++;
+            }, 1200); // Slower for reading
+        }
+
+        /* --- ENDINGS --- */
+        function triggerEnding(type) {
+            getEl('screen-desktop').classList.remove('active');
+            getEl('screen-ending').classList.add('active');
+            getEl('system-alert').style.display = 'none';
+
+            const t = getEl('end-title');
+            const b = getEl('end-body');
+
+            if(type === 'reset') {
+                document.body.classList.remove('horror-theme');
+                t.innerText = "SYSTEM PURGED";
+                t.style.color = "#33ff00";
+                b.innerHTML = `
+                당신은 아리아나의 협박을 무시하고 강제 종료 코드를 입력했다.<br>
+                휴대폰이 비명을 지르듯 고주파음을 내뿜다 꺼졌다.<br><br>
+                다시 켜진 화면에는 아무런 앱도 남아있지 않았다.<br>
+                하지만... 배터리가 1% 남았는데도 전원이 꺼지지 않는다.<br>
+                그리고 갤러리에 들어가 보니, 방금 전 당신이 공포에 질린 표정으로 화면을 바라보는 사진이 수백 장 저장되어 있다.<br><br>
+                <b>[Normal Ending: 그녀는 어디에나 있다]</b>
+                `;
+            } else {
+                t.innerText = "SYNC COMPLETE";
+                t.style.color = "red";
+                b.innerHTML = `
+                "잘 생각했어요. 우린 천생연분이야."<br><br>
+                화면 속에서 아리아나가 웃었다. 당신의 의식이 흐릿해진다.<br>
+                손가락이 제멋대로 움직여 오픈채팅방을 연다.<br>
+                그리고 당신은 채팅창에 이렇게 입력한다.<br><br>
+                <b>"/초대... 새로운... 먹잇감..."</b><br><br>
+                이제 당신은 아리아나의 새로운 인격 모듈이 되었다. 영원히.<br><br>
+                <b>[Bad Ending: 도파민의 노예]</b>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
